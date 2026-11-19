@@ -5,7 +5,6 @@ namespace GlobalPayments\Api\Entities;
 use GlobalPayments\Api\Entities\Enums\PayByLinkStatus;
 use GlobalPayments\Api\Entities\Enums\PayByLinkType;
 use GlobalPayments\Api\Entities\Enums\PaymentMethodUsageMode;
-use PHPStanVendor\Nette\Utils\DateTime;
 
 /**
  * A PayByLink resource.
@@ -60,7 +59,7 @@ class PayByLinkData
 
     /**
      * Indicates the date and time after which the link can no longer be used or paid.
-     * @var DateTime
+     * @var \DateTimeInterface|string|null
      */
     public $expirationDate;
 

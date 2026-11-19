@@ -2,6 +2,7 @@
 
 namespace Gateways\GpApiConnector;
 
+use GlobalPayments\Api\Builders\RequestBuilder\GpApi\GpApiAuthorizationRequestBuilder;
 use GlobalPayments\Api\Entities\Address;
 use GlobalPayments\Api\Entities\Enums\{
     CardType,
@@ -190,6 +191,22 @@ class GpApiDigitalWalletTest extends TestCase
                 ->withMaskedDataResponse(true)
                 ->execute();
         });
+    }
+
+    public function testClickToPayDecryptRequestOmitsOptionalDataTypeIndicator(): void
+    {
+        $card = new CreditCardData();
+        $card->token = 'encrypted-click-to-pay-payload';
+        $card->mobileType = EncryptedMobileType::CLICK_TO_PAY;
+        $card->dpaReference = '08f56394-4599-af88-ff38-1a64db7c6502';
+
+        $builder = $card->decrypt()->withCurrency('USD');
+        $request = (new GpApiAuthorizationRequestBuilder())->buildRequest($builder, $this->setUpEuCtpConfig());
+        $requestBody = $request->requestBody;
+
+        $this->assertSame('encrypted-click-to-pay-payload', $requestBody['payment_method']['digital_wallet']['payment_token']['data']);
+        $this->assertSame('08f56394-4599-af88-ff38-1a64db7c6502', $requestBody['payment_method']['digital_wallet']['payment_token']['dpa_reference']);
+        $this->assertArrayNotHasKey('data_type_indicator', $requestBody['payment_method']['digital_wallet']['payment_token']);
     }
 
 

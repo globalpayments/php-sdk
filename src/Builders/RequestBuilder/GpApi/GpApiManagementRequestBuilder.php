@@ -270,23 +270,33 @@ class GpApiManagementRequestBuilder implements IRequestBuilder
                 $endpoint = GpApiRequest::PAYBYLINK_ENDPOINT . '/' . $builder->paymentLinkId;
                 $verb = 'PATCH';
                 $payload = [
-                    'usage_mode'=> $builder->payByLinkData->usageMode ?? null,
+                    'usage_mode' => $builder->payByLinkData->usageMode ?? null,
                     'usage_limit' => $builder->payByLinkData->usageLimit ?? null,
                     'name' => $builder->payByLinkData->name ?? null,
                     'description' => $builder->description ?? null,
                     'type' => $builder->payByLinkData->type ?? null,
                     'status' => $builder->payByLinkData->status ?? null,
-                    'shippable' => isset($builder->payByLinkData->shippable) ?
-                        json_encode($builder->payByLinkData->shippable) : null,
-                    'shipping_amount' => !empty($builder->payByLinkData->shippingAmount) ?
-                        StringUtils::toNumeric($builder->payByLinkData->shippingAmount, $builder->currency) : null,
+                    'shippable' => isset($builder->payByLinkData->isShippable)
+                        ? StringUtils::boolToYesNo($builder->payByLinkData->isShippable)
+                        : null,
+                    'shipping_amount' => !empty($builder->payByLinkData->shippingAmount)
+                        ? StringUtils::toNumeric($builder->payByLinkData->shippingAmount, $builder->currency)
+                        : null,
                     'transactions' => [
-                        'amount' => !empty($builder->amount) ? StringUtils::toNumeric($builder->amount, $builder->currency) : null
+                        'amount' => !empty($builder->amount)
+                            ? StringUtils::toNumeric($builder->amount, $builder->currency)
+                            : null,
+                        'allowed_payment_methods' => $builder->payByLinkData->allowedPaymentMethods ?? null,
                     ],
-                    'expiration_date' => !empty($builder->payByLinkData->expirationDate) ?
-                        (new \DateTime($builder->payByLinkData->expirationDate))->format('Y-m-d\TH:i:s\Z') : null,
-
+                    'expiration_date' => !empty($builder->payByLinkData->expirationDate)
+                        ? (new \DateTime($builder->payByLinkData->expirationDate))->format('Y-m-d\TH:i:s\Z')
+                        : null,
                     'images' => $builder->payByLinkData->images ?? null,
+                    'notifications' => [
+                        'return_url' => $builder->payByLinkData->returnUrl ?? null,
+                        'status_url' => $builder->payByLinkData->statusUpdateUrl ?? null,
+                        'cancel_url' => $builder->payByLinkData->cancelUrl ?? null,
+                    ],
                 ];
                 break;
             case TransactionType::RELEASE:

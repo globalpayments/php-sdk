@@ -3,6 +3,7 @@
 namespace Gateways\GpApiConnector;
 
 use DateTime;
+use GlobalPayments\Api\Builders\RequestBuilder\GpApi\GpApiManagementRequestBuilder;
 use GlobalPayments\Api\Entities\Address;
 use GlobalPayments\Api\Entities\BrowserData;
 use GlobalPayments\Api\Entities\Enums\AddressType;
@@ -25,6 +26,7 @@ use GlobalPayments\Api\Entities\Exceptions\ApiException;
 use GlobalPayments\Api\Entities\GpApi\AccessTokenInfo;
 use GlobalPayments\Api\Entities\PayByLinkData;
 use GlobalPayments\Api\Entities\Reporting\DataServiceCriteria;
+use GlobalPayments\Api\Mapping\GpApiMapping;
 use GlobalPayments\Api\Entities\Reporting\PayByLinkSummary;
 use GlobalPayments\Api\Entities\Reporting\SearchCriteria;
 use GlobalPayments\Api\Entities\Transaction;
@@ -36,8 +38,7 @@ use GlobalPayments\Api\ServicesContainer;
 use GlobalPayments\Api\Tests\Data\BaseGpApiTestConfig;
 use GlobalPayments\Api\Tests\Data\GpApi3DSTestCards;
 use GlobalPayments\Api\Utils\GenerationUtils;
-use GlobalPayments\Api\Utils\Logging\Logger;
-use GlobalPayments\Api\Utils\Logging\SampleRequestLogger;
+use GlobalPayments\Api\Utils\Logging\RequestConsoleLogger;
 use PHPUnit\Framework\TestCase;
 
 class GpApiPayByLinkTest extends TestCase
@@ -105,12 +106,14 @@ class GpApiPayByLinkTest extends TestCase
         $this->browserData->timeZone = "0";
         $this->browserData->userAgent = "Mozilla/5.0 (Windows NT 6.1; Win64, x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.110 Safari/537.36";
 
+        ServicesContainer::configureService($this->setUpReadConfig());
         $response = PayByLinkService::findPayByLink(1, 1)
             ->orderBy(PayByLinkSortProperty::TIME_CREATED, SortDirection::ASC)
             ->where(SearchCriteria::START_DATE, $this->startDate)
             ->andWith(SearchCriteria::END_DATE, $this->endDate)
             ->andWith(SearchCriteria::PAYBYLINK_STATUS, PayByLinkStatus::ACTIVE)
             ->execute();
+        ServicesContainer::configureService($this->setUpConfig());
         if (count($response->result) == 1) {
             $this->payByLinkId = $response->result[0]->id;
         }
@@ -119,21 +122,44 @@ class GpApiPayByLinkTest extends TestCase
     public function setUpConfig(): GpApiConfig
     {
         $config = new GpApiConfig();
-        $config->appId = 'v2yRaFOLwFaQc0fSZTCyAdQCBNByGpVK';
-        $config->appKey = 'oKZpWitk6tORoCVT';
+        $config->appId = BaseGpApiTestConfig::LINKS_APP_ID;
+        $config->appKey = BaseGpApiTestConfig::LINKS_APP_KEY;
         $config->channel = Channel::CardNotPresent;
         $config->environment = Environment::TEST;
         $config->country = 'GB';
         $accessTokenInfo = new AccessTokenInfo();
         $accessTokenInfo->transactionProcessingAccountName = 'LinkManagement';
         $config->accessTokenInfo = $accessTokenInfo;
-        $config->requestLogger = new SampleRequestLogger(new Logger("logs"));
+        $config->requestLogger = new RequestConsoleLogger();
 
         return $config;
     }
 
+    public function setUpReadConfig(): GpApiConfig
+    {
+        $config = new GpApiConfig();
+        $config->appId = BaseGpApiTestConfig::VISA_APP_ID;
+        $config->appKey = BaseGpApiTestConfig::VISA_APP_KEY;
+        $config->channel = Channel::CardNotPresent;
+        $config->environment = Environment::TEST;
+        $config->country = 'GB';
+        $accessTokenInfo = new AccessTokenInfo();
+        $accessTokenInfo->transactionProcessingAccountName = 'LinkManagement';
+        $config->accessTokenInfo = $accessTokenInfo;
+        $config->requestLogger = new RequestConsoleLogger();
+
+        return $config;
+    }
+
+    public function testPayByLinkUsesEndpointSpecificAppCredentials(): void
+    {
+        $this->assertSame(BaseGpApiTestConfig::LINKS_APP_ID, $this->setUpConfig()->appId);
+        $this->assertSame(BaseGpApiTestConfig::VISA_APP_ID, $this->setUpReadConfig()->appId);
+    }
+
     public function testReportPayByLinkDetail()
     {
+        ServicesContainer::configureService($this->setUpReadConfig());
         $payBylinkId = 'LNK_GderFbTKFzj7X507E7OgDfuRnlKViP';
         /** @var PayByLinkSummary $response */
         $response = PayByLinkService::payByLinkDetail($payBylinkId)
@@ -146,6 +172,7 @@ class GpApiPayByLinkTest extends TestCase
 
     public function testReportPayByLinkDetail_RandomId()
     {
+        ServicesContainer::configureService($this->setUpReadConfig());
         $payByLinkId = GenerationUtils::getGuid();
 
         $exceptionCaught = false;
@@ -163,6 +190,7 @@ class GpApiPayByLinkTest extends TestCase
 
     public function testFindPayByLinkByDate()
     {
+        ServicesContainer::configureService($this->setUpReadConfig());
         $response = PayByLinkService::findPayByLink(1, 10)
             ->orderBy(PayByLinkSortProperty::TIME_CREATED, SortDirection::ASC)
             ->where(SearchCriteria::START_DATE, $this->startDate)
@@ -175,6 +203,103 @@ class GpApiPayByLinkTest extends TestCase
         $randomPayByLink = $response->result[array_rand($response->result)];
         $this->assertNotNull($randomPayByLink);
         $this->assertInstanceOf(PayByLinkSummary::class, $randomPayByLink);
+    }
+
+    public function testFindPayByLinkListUsesVisaCredentialsAndReturnsPagedResults(): void
+    {
+        ServicesContainer::configureService($this->setUpReadConfig());
+
+        $response = PayByLinkService::findPayByLink(1, 5)
+            ->orderBy(PayByLinkSortProperty::TIME_CREATED, SortDirection::ASC)
+            ->where(SearchCriteria::START_DATE, new DateTime('2026-10-07'))
+            ->andWith(SearchCriteria::END_DATE, new DateTime('2026-11-06'))
+            ->execute();
+
+        $this->assertNotNull($response);
+        $this->assertNotEmpty($response->result);
+        $this->assertGreaterThan(0, $response->totalRecordCount ?? 0);
+        $this->assertSame(5, $response->currentPageSize ?? 0);
+
+        $firstLink = $response->result[0];
+        $this->assertNotNull($firstLink->amount);
+        $this->assertNotEmpty($firstLink->currency);
+        $this->assertIsArray($firstLink->allowedPaymentMethods ?? null);
+        $this->assertNotEmpty($firstLink->allowedPaymentMethods ?? []);
+
+        fwrite(STDERR, 'PayByLink list summary: total=' . ($response->totalRecordCount ?? 'n/a') . ', pageSize=' . ($response->currentPageSize ?? 'n/a') . ', count=' . count($response->result) . ', amount=' . ($firstLink->amount ?? 'n/a') . ', currency=' . ($firstLink->currency ?? 'n/a') . ', paymentMethods=' . implode(',', $firstLink->allowedPaymentMethods ?? []) . PHP_EOL);
+    }
+
+    public function testFindPayByLinkDetailUsesIdFromListResponse(): void
+    {
+        ServicesContainer::configureService($this->setUpReadConfig());
+
+        $listResponse = PayByLinkService::findPayByLink(1, 1)
+            ->orderBy(PayByLinkSortProperty::TIME_CREATED, SortDirection::ASC)
+            ->where(SearchCriteria::START_DATE, new DateTime('2026-10-07'))
+            ->andWith(SearchCriteria::END_DATE, new DateTime('2026-11-06'))
+            ->execute();
+
+        $this->assertNotNull($listResponse);
+        $this->assertNotEmpty($listResponse->result);
+
+        $linkId = $listResponse->result[0]->id ?? null;
+        $this->assertNotEmpty($linkId);
+
+        $detailResponse = PayByLinkService::payByLinkDetail($linkId)
+            ->execute();
+
+        $this->assertNotNull($detailResponse);
+        $this->assertInstanceOf(PayByLinkSummary::class, $detailResponse);
+        $this->assertSame($linkId, $detailResponse->id);
+        $this->assertNotNull($detailResponse->amount);
+        $this->assertNotEmpty($detailResponse->currency);
+        $this->assertIsArray($detailResponse->allowedPaymentMethods ?? null);
+        $this->assertNotEmpty($detailResponse->allowedPaymentMethods ?? []);
+    }
+
+    public function testCreatePayByLinkWithCustomAppIdPayload(): void
+    {
+        $config = new GpApiConfig();
+        $config->appId = BaseGpApiTestConfig::LINKS_APP_ID;
+        $config->appKey = BaseGpApiTestConfig::LINKS_APP_KEY;
+        $config->channel = Channel::CardNotPresent;
+        $config->environment = Environment::TEST;
+        $config->country = 'CA';
+
+        $accessTokenInfo = new AccessTokenInfo();
+        $accessTokenInfo->transactionProcessingAccountName = 'transactions_cnp_cp_bnpl_apm_paybylinks_3ds';
+        $config->accessTokenInfo = $accessTokenInfo;
+        $config->requestLogger = new RequestConsoleLogger();
+
+        ServicesContainer::configureService($config);
+
+        $payByLink = new PayByLinkData();
+        $payByLink->type = PayByLinkType::PAYMENT;
+        $payByLink->usageMode = PaymentMethodUsageMode::SINGLE;
+        $payByLink->usageLimit = 1;
+        $payByLink->name = 'Mobile Bill Payment';
+        $payByLink->isShippable = true;
+        $payByLink->shippingAmount = 1.23;
+        $payByLink->expirationDate = new \DateTime('+10 days');
+        $payByLink->images = ['test', 'test2', 'test3'];
+        $payByLink->returnUrl = 'https://www.example.com/returnUrl';
+        $payByLink->statusUpdateUrl = 'https://www.example.com/statusUrl';
+        $payByLink->cancelUrl = 'https://www.example.com/returnUrl';
+        $payByLink->allowedPaymentMethods = [PaymentMethodName::CARD];
+
+        $response = PayByLinkService::create($payByLink, 780)
+            ->withCurrency('CAD')
+            ->withClientTransactionId('5067C919-8A50-49A8-B12A-8EA2B4EF5CFB')
+            ->withDescription('3 x pizzas, 4 x 7up')
+            ->execute();
+
+        $this->assertNotNull($response);
+        $this->assertNotNull($response->payByLinkResponse);
+        $this->assertNotEmpty($response->payByLinkResponse->id);
+        $this->assertNotEmpty($response->payByLinkResponse->url);
+        $this->assertSame('YES', $response->payByLinkResponse->isShippable);
+        $this->assertNotEmpty($response->payByLinkResponse->allowedPaymentMethods);
+        $this->assertSame('CARD', $response->payByLinkResponse->allowedPaymentMethods[0]);
     }
 
     public function testCreatePayByLink()

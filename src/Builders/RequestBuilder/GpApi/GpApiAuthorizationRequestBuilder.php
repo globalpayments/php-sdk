@@ -136,6 +136,7 @@ class GpApiAuthorizationRequestBuilder implements IRequestBuilder
                     $payByLink = $builder->payByLinkData;
                     $endpoint = GpApiRequest::PAYBYLINK_ENDPOINT;
                     $verb = 'POST';
+                    $requestData = [];
                     $this->setTransactionProcessingAccount($requestData, $config);
                     $requestData['type'] = $payByLink->type;
                     $requestData['usage_mode'] = $payByLink->usageMode;
@@ -642,6 +643,16 @@ class GpApiAuthorizationRequestBuilder implements IRequestBuilder
         /** @var Credit $paymentMethod */
         $paymentMethod = $builder->paymentMethod;
 
+        $paymentToken = [
+            'data' => $paymentMethod->token,
+        ];
+        if (!empty($paymentMethod->dpaReference)) {
+            $paymentToken['dpa_reference'] = $paymentMethod->dpaReference;
+        }
+        if (!empty($paymentMethod->dataTypeIndicator)) {
+            $paymentToken['data_type_indicator'] = $paymentMethod->dataTypeIndicator;
+        }
+
         $requestData = [
             'account_name' => $config->accessTokenInfo->transactionProcessingAccountName,
             'type' => 'DECRYPT',
@@ -654,11 +665,7 @@ class GpApiAuthorizationRequestBuilder implements IRequestBuilder
                 'digital_wallet' => [
                     'provider' => 'CLICK_TO_PAY',
                     'brand' => $paymentMethod->cardType ?? null,
-                    'payment_token' => [
-                        'data' => $paymentMethod->token,
-                        'dpa_reference' => $paymentMethod->dpaReference,
-                        'data_type_indicator' => $paymentMethod->dataTypeIndicator
-                    ]
+                    'payment_token' => $paymentToken
                 ]
             ]
         ];

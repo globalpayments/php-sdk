@@ -243,6 +243,12 @@ class Transaction
     public $channel;
 
     /** @var string */
+    public $authorizationMode;
+
+    /** @var string */
+    public $authorizationModeResult;
+
+    /** @var string */
     public $country;
 
     /** @var string */

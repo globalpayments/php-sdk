@@ -5,7 +5,6 @@ namespace GlobalPayments\Api\Entities;
 use GlobalPayments\Api\Entities\Enums\PayByLinkStatus;
 use GlobalPayments\Api\Entities\Enums\PayByLinkType;
 use GlobalPayments\Api\Entities\Enums\PaymentMethodUsageMode;
-use PHPStanVendor\Nette\Utils\DateTime;
 
 /** PayByLink response data */
 class PayByLinkResponse
@@ -21,7 +20,25 @@ class PayByLinkResponse
      * A meaningful label for the merchant account set by Global Payments.
      * @var string
      */
+    public $accountId;
+
+    /**
+     * A meaningful label for the merchant account set by Global Payments.
+     * @var string
+     */
     public $accountName;
+
+    /**
+     * Merchant identifier associated with the link.
+     * @var string
+     */
+    public $merchantId;
+
+    /**
+     * Merchant display name associated with the link.
+     * @var string
+     */
+    public $merchantName;
 
     /**
      * The URL that the customer should be redirected to in order to make their payment.
@@ -29,6 +46,24 @@ class PayByLinkResponse
      * @var string
      */
     public $url;
+
+    /**
+     * The merchant URL that the customer will be redirected to.
+     * @var string
+     */
+    public $returnUrl;
+
+    /**
+     * The merchant URL to notify the merchant of the latest status.
+     * @var string
+     */
+    public $statusUrl;
+
+    /**
+     * The merchant URL that the customer will be redirected to if they cancel.
+     * @var string
+     */
+    public $cancelUrl;
 
     /**
      * Indicates where a link is in its lifecycle.
@@ -57,6 +92,18 @@ class PayByLinkResponse
      * @var integer
      */
     public $usageLimit;
+
+    /**
+     * Indicates how many times the link has already been paid.
+     * @var int
+     */
+    public $usageCount;
+
+    /**
+     * The shipping amount for shippable links.
+     * @var float
+     */
+    public $shippingAmount;
 
     /**
      * Merchant defined field to reference the transaction.
@@ -97,7 +144,7 @@ class PayByLinkResponse
     /**
      * Indicates the date and time after which the link can no longer be used or paid.
      *
-     * @var DateTime
+     * @var \DateTimeInterface|string|null
      */
     public $expirationDate;
 
@@ -109,4 +156,7 @@ class PayByLinkResponse
 
     /** @var array<string> */
     public $allowedPaymentMethods;
+
+    /** @var bool */
+    public $shippable;
 }

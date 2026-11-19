@@ -21,6 +21,9 @@ class BaseGpApiTestConfig
     const PARTNER_SOLUTION_APP_ID = 'A1feRdMmEB6m0Y1aQ65H0bDi9ZeAEB2t';
     const PARTNER_SOLUTION_APP_KEY = '5jPt1OpB6LLitgi7';
 
+    const LINKS_APP_ID = "X2QS2alAbhURA3NLwr73pNicdoPijJEp";
+    const LINKS_APP_KEY = "G9LAdbGX38AuC17T";
+
     const MITC_UPA_APP_ID = 'aCgePu6PqA8sDdkjLYgmrHs89JAXvbvO';
     const MITC_UPA_APP_KEY = 'DY0ZeWiUCHACK7dz';
 

@@ -129,10 +129,29 @@ class GpApiMapping
             return self::mapDecryptResponse($response, $transaction);
         }
 
+        $authorizationMode = !empty($response->authorization_mode)
+            ? strtoupper((string) $response->authorization_mode)
+            : null;
+        $authorizationModeResult = !empty($response->authorization_mode_result)
+            ? strtoupper((string) $response->authorization_mode_result)
+            : null;
+
+        $transaction->authorizationMode = $authorizationMode;
+        $transaction->authorizationModeResult = $authorizationModeResult;
+
         $rawResultCode = $response->action->result_code
             ?? $response->result_code
             ?? $response->response_code
             ?? null;
+
+        $normalizedRawResultCode = self::normalizeResponseCode(
+            $rawResultCode !== null ? (string) $rawResultCode : null,
+            $response->status ?? null
+        );
+
+        if ($authorizationModeResult === 'PARTIAL' && in_array($normalizedRawResultCode, ['00', '10'], true)) {
+            $rawResultCode = $authorizationModeResult;
+        }
 
         $transaction->responseCode = self::normalizeResponseCode(
             $rawResultCode !== null ? (string) $rawResultCode : null,
@@ -151,7 +170,9 @@ class GpApiMapping
                     $trn = $response->transactions;
                     $transaction->balanceAmount = isset($trn->amount) ?
                         StringUtils::toAmount($trn->amount, $trn->currency ?? null) : null;
-                    $transaction->payByLinkResponse->allowedPaymentMethods = $trn->allowed_payment_methods;
+                    if (isset($trn->allowed_payment_methods)) {
+                        $transaction->payByLinkResponse->allowedPaymentMethods = $trn->allowed_payment_methods;
+                    }
                 }
 
                 return $transaction;
@@ -1441,15 +1462,13 @@ class GpApiMapping
         $pageInfo->accountId = $response->account_id ?? null;
         $pageInfo->accountName = $response->account_name ?? null;
         $pageInfo->totalRecordCount = $response->total_count ?? $response->total_record_count ?? null;
-        $pageInfo->currentPageSize = $response->current_page_size ?? null;
+        $pageInfo->currentPageSize = $response->current_page_size ?? $response->paging?->current_page_size ?? null;
         $pageInfo->pageSize = $response->paging?->page_size ?? null;
         $pageInfo->page = $response->paging?->page ?? null;
         $pageInfo->order = $response->paging?->order ?? null;
         $pageInfo->orderBy = $response->paging?->order_by ?? null;
         $pageInfo->merchantId = $response->merchant_id ?? null;
         $pageInfo->merchantName = $response->merchant_name ?? null;
-        $pageInfo->accountId = $response->account_id ?? null;
-        $pageInfo->accountName = $response->account_name ?? null;
         $pageInfo->filter = $response->filter ?? null;
         $pageInfo->action = self::mapActionMetadata($response->action ?? null);
 
@@ -1644,6 +1663,9 @@ class GpApiMapping
         $summary->accountName = $response->account_name ?? null;
         $summary->id = $response->id ?? null;
         $summary->url = $response->url ?? null;
+        $summary->returnUrl = $response->notifications->return_url ?? $response->return_url ?? null;
+        $summary->statusUrl = $response->notifications->status_url ?? $response->status_url ?? null;
+        $summary->cancelUrl = $response->notifications->cancel_url ?? $response->cancel_url ?? null;
         $summary->status = $response->status ?? null;
         $summary->type = $response->type ?? null;
         $summary->usageMode = $response->usage_mode ?? null;
@@ -1681,19 +1703,31 @@ class GpApiMapping
     public static function mapPayByLinkResponse($response): PayByLinkResponse
     {
         $payByLinkResponse = new PayByLinkResponse();
-        $payByLinkResponse->id = $response->id;
+        $payByLinkResponse->id = $response->id ?? null;
+        $payByLinkResponse->accountId = $response->account_id ?? null;
         $payByLinkResponse->accountName = $response->account_name ?? null;
+        $payByLinkResponse->merchantId = $response->merchant_id ?? null;
+        $payByLinkResponse->merchantName = $response->merchant_name ?? null;
         $payByLinkResponse->url = $response->url ?? null;
+        $payByLinkResponse->returnUrl = $response->notifications->return_url ?? $response->return_url ?? null;
+        $payByLinkResponse->statusUrl = $response->notifications->status_url ?? $response->status_url ?? null;
+        $payByLinkResponse->cancelUrl = $response->notifications->cancel_url ?? $response->cancel_url ?? null;
         $payByLinkResponse->status = $response->status ?? null;
         $payByLinkResponse->type = $response->type ?? null;
         $payByLinkResponse->usageMode = $response->usage_mode ?? null;
         $payByLinkResponse->usageLimit = $response->usage_limit ?? null;
+        $payByLinkResponse->usageCount = $response->usage_count ?? null;
         $payByLinkResponse->reference = $response->reference ?? null;
         $payByLinkResponse->name = $response->name ?? null;
         $payByLinkResponse->description = $response->description ?? null;
         $payByLinkResponse->viewedCount = $response->viewed_count ?? null;
         $payByLinkResponse->expirationDate = !empty($response->expiration_date) ? new DateTime($response->expiration_date) : null;
         $payByLinkResponse->isShippable = $response->shippable ?? null;
+        $payByLinkResponse->shippable = $response->shippable ?? null;
+        $payByLinkResponse->shippingAmount = $response->shipping_amount ?? null;
+        $payByLinkResponse->images = $response->images ?? null;
+        $payByLinkResponse->allowedPaymentMethods =
+            $response->transactions->allowed_payment_methods ?? $response->allowed_payment_methods ?? null;
 
         return $payByLinkResponse;
     }

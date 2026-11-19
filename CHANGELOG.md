@@ -2,7 +2,12 @@
     <img src="https://developer.globalpay.com/static/media/logo.db1c4126172e20a5c31cf9d5150cc88a.svg" alt="Global Payments logo" title="Global Payments" align="right" width="225" />
 </a>
 
-## Latest Version: v14.8.0 (11/05/26)
+## Latest Version: v14.9.0 (11/19/26)
+### Enhancements:
+- [GPAPI] Added missing Link request and response field mappings for `POST /ucp/links`, `GET /ucp/links/{id}` and `GET /ucp/links`
+- [GPAPI] Added support for mapping partial authorization results from `authorization_mode_result` on Card Present transactions
+
+## v14.8.0 (11/05/26)
 ### Enhancements:
 - [GPAPI] Added DCC BIN ranges report support for GET /currency-conversions/dcc-bin-ranges via ReportingService::findDccBinRanges(), with country, merchant currency, payer currency, time last received and last index search criteria
 
@@ -565,7 +570,7 @@ ds_trans_reference,value)
 - Portico/Global Payments: simple GooglePay example added
 
 ## v6.1.5 (02/28/23)
-#### Bug Fixes:
+#### Bug Fixs:
 - TSYS/Merchantware: correction to service endpoints
 
 ## v6.1.4 (02/21/23)

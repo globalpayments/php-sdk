@@ -47,6 +47,26 @@ class MappingTest extends TestCase
          $transactionWithPartialApproval = GpApiMapping::mapResponse($doc);
          $this->assertEquals('10', $transactionWithPartialApproval->responseCode);
 
+         $doc->status = 'APPROVED';
+         $doc->action->result_code = 'SUCCESS';
+         $doc->authorization_mode = 'PARTIAL';
+         $doc->authorization_mode_result = null;
+         $transactionWithConfiguredPartialAuth = GpApiMapping::mapResponse($doc);
+         $this->assertEquals('PARTIAL', $transactionWithConfiguredPartialAuth->authorizationMode);
+         $this->assertNull($transactionWithConfiguredPartialAuth->authorizationModeResult);
+         $this->assertEquals('00', $transactionWithConfiguredPartialAuth->responseCode);
+
+         $doc->status = 'CAPTURED';
+         $doc->action->result_code = 'SUCCESS';
+         $doc->authorization_mode = 'PARTIAL';
+         $doc->authorization_mode_result = 'PARTIAL';
+         $transactionWithPartialAuthResult = GpApiMapping::mapResponse($doc);
+         $this->assertEquals('PARTIAL', $transactionWithPartialAuthResult->authorizationMode);
+         $this->assertEquals('PARTIAL', $transactionWithPartialAuthResult->authorizationModeResult);
+         $this->assertEquals('10', $transactionWithPartialAuthResult->responseCode);
+
+         $doc->authorization_mode = null;
+         $doc->authorization_mode_result = null;
          $doc->status = 'CAPTURED';
          $doc->action->result_code = 'DECLINED';
          $transactionWithDeclinedResult = GpApiMapping::mapResponse($doc);
@@ -177,6 +197,29 @@ class MappingTest extends TestCase
          $fallbackTransaction = GpApiMapping::mapResponse($docFallback);
          $this->assertEquals('CHIP', $fallbackTransaction->entryMode ?? null);
          $this->assertEquals('CHIP', $fallbackTransaction->cardDetails->entryMode ?? null);
+     }
+
+     public function testMapPayByLinkResponseUsesShippableValueAndFallbackPaymentMethods(): void
+     {
+         $response = new stdClass();
+         $response->id = 'LNK_123';
+         $response->status = 'ACTIVE';
+         $response->type = 'PAYMENT';
+         $response->usage_mode = 'SINGLE';
+         $response->usage_limit = 1;
+         $response->shippable = 'YES';
+         $response->shipping_amount = '1.23';
+         $response->allowed_payment_methods = ['CARD'];
+         $response->transactions = new stdClass();
+         $response->transactions->amount = '10.00';
+         $response->transactions->currency = 'USD';
+         $response->transactions->allowed_payment_methods = null;
+
+         $mapped = GpApiMapping::mapPayByLinkResponse($response);
+
+         $this->assertSame('YES', $mapped->isShippable);
+         $this->assertSame('YES', $mapped->shippable);
+         $this->assertSame(['CARD'], $mapped->allowedPaymentMethods);
      }
 
      public function testMapTransactionSummaryTest()

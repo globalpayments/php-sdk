@@ -31,6 +31,24 @@ class PayByLinkSummary extends BaseSummary
     public $url;
 
     /**
+     * The merchant URL that the customer will be redirected to.
+     * @var string
+     */
+    public $returnUrl;
+
+    /**
+     * The merchant URL used to notify the merchant of the latest status.
+     * @var string
+     */
+    public $statusUrl;
+
+    /**
+     * The merchant URL used when the customer cancels the payment flow.
+     * @var string
+     */
+    public $cancelUrl;
+
+    /**
      * Indicates where a link is in its lifecycle.
      *
      * @var PayByLinkStatus
@@ -106,7 +124,7 @@ class PayByLinkSummary extends BaseSummary
 
     /**
      * Indicates the date and time after which the link can no longer be used or paid.
-     * @var DateTime
+     * @var \DateTimeInterface|string|null
      */
     public $expirationDate;
 

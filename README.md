@@ -240,6 +240,19 @@ Implementation and coverage references:
 - [test/Integration/Gateways/GpApiConnector/GpApiMerchantAccountsTest.php](test/Integration/Gateways/GpApiConnector/GpApiMerchantAccountsTest.php)
 - [gpapi-accounts-sync-report.html](gpapi-accounts-sync-report.html)
 
+### GP-API Pay by Link Sync
+
+The SDK supports GP-API Pay by Link create, detail, list, and update operations. Create and Hosted Payment Page flows return link data through `PayByLinkResponse`, while list results include paged `PayByLinkSummary` entries.
+
+Supported operations:
+
+- `POST /ucp/links` — create a Pay by Link
+- `GET /ucp/links/{id}` — retrieve link details
+- `GET /ucp/links` — retrieve a paged link list
+- `PATCH /ucp/links/{id}` — update a Pay by Link
+
+Create and detail responses expose fields including `id`, `accountId`, `accountName`, `merchantId`, `merchantName`, `url`, notification URLs, `status`, `type`, usage fields, shipping fields, images, and allowed payment methods.
+
 ### Test Card Data
 
 Name        | Number           | Exp Month | Exp Year | CVN
